@@ -49,10 +49,31 @@ print(res.table())               # mean / std / Sharpe of per-era numerai_corr, 
 
 ## Results
 
-*Real-data results will be added after the first full run (`scripts/run_numerai.py`).*
-The synthetic demo checks the plumbing: a known linear signal is recovered by ridge regression
-(mean per-era correlation 0.04); full neutralisation removes it, as it should; and the audit
-correctly declines to call any configuration better than the ridge baseline.
+First real run: Numerai v6.0, `small` feature set (100 features), every 4th era
+(310 eras, 2003-01 to 2026-09, 1.76 M rows, 0.2 GB in int8 vs 1.4 GB as float64),
+`--fast` (300 trees), 4 embargoed walk-forward folds of 62 test eras each.
+
+| Model | Mean per-era corr | Per-era Sharpe |
+|---|---|---|
+| LightGBM, depth 7 | 0.0132 | 0.89 |
+| LightGBM, depth 5 | 0.0130 | 0.87 |
+| Ridge (baseline) | 0.0119 | 0.77 |
+| LightGBM, depth 5, fully neutralised | 0.0084 | 0.54 |
+
+Every configuration has a positive mean, with 71-82% of eras positive, so the features carry
+real signal. But the **trialcount audit against the ridge baseline says LIKELY LUCK**:
+SPA p = 0.18, Romano-Wolf p = 0.18, PBO = 0.81, implied trials 4.5. The best tree model's
+edge over a linear model is within what picking the best of eight configurations would give
+by chance. Full neutralisation costs about a third of the signal, which shows how much of it
+comes from linear feature exposure.
+
+Caveats: one run, small feature set, reduced trees, thinned eras; results may change with the
+full feature set and full training. 98 of 100 features change the sign of their era-level
+correlation at least once, which is weak evidence of drift (any zero crossing counts).
+
+The synthetic demo (`scripts/demo_synthetic.py`) checks the plumbing: a known linear signal
+is recovered by ridge, full neutralisation removes it, and the audit declines to call any
+configuration better than the baseline.
 
 ## Tests
 

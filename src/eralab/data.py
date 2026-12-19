@@ -84,6 +84,8 @@ def load(
     schema = pq.read_schema(parquet)
     cols = [ERA, *features, *[t for t in targets if t in schema.names]]
     df = pd.read_parquet(parquet, columns=[c for c in cols if c in schema.names])
+    # v6.0 stores the era as an ISO date string; the fold splitter needs real dates.
+    df[ERA] = pd.to_datetime(df[ERA])
     if every_nth_era > 1:
         eras = np.sort(df[ERA].unique())
         df = df[df[ERA].isin(eras[::every_nth_era])]

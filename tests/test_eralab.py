@@ -89,3 +89,26 @@ def test_experiment_finds_synthetic_signal():
     feats = [c for c in df if c.startswith("feature_")]
     res = run(df, feats, [Config("ridge", "ridge", {"lam": 1.0})], n_splits=3, verbose=False)
     assert res.table().loc["ridge", "mean"] > 0.02
+
+
+def test_load_parses_text_dates(tmp_path):
+    """Numerai v6.0 stores the era as an ISO date string; load() must parse it."""
+    import numpy as np
+    import pandas as pd
+
+    from eralab.data import ERA, TARGET, load
+
+    dates = pd.date_range("2020-01-03", periods=6, freq="7D").strftime("%Y-%m-%d")
+    df = pd.DataFrame(
+        {
+            ERA: np.repeat(dates, 3),
+            "feature_a": np.arange(18) % 5,
+            TARGET: np.linspace(0, 1, 18),
+        }
+    )
+    path = tmp_path / "train.parquet"
+    df.to_parquet(path)
+    out = load(path, ["feature_a"], every_nth_era=2)
+    assert pd.api.types.is_datetime64_any_dtype(out[ERA])
+    assert out[ERA].nunique() == 3
+    assert out["feature_a"].dtype == np.int8
