@@ -50,21 +50,22 @@ print(res.table())               # mean / std / Sharpe of per-era numerai_corr, 
 ## Results
 
 First real run: Numerai v6.0, `small` feature set (100 features), every 4th era
-(310 eras, 2003-01 to 2026-09, 1.76 M rows, 0.2 GB in int8 vs 1.4 GB as float64),
+(310 eras, 2003-01 to 2026-09, 1.76 M of the 7.1 M train+validation rows, 0.2 GB in int8 vs 1.4 GB as float64),
 `--fast` (300 trees), 4 embargoed walk-forward folds of 62 test eras each.
 
 | Model | Mean per-era corr | Per-era Sharpe |
 |---|---|---|
 | LightGBM, depth 7 | 0.0132 | 0.89 |
 | LightGBM, depth 5 | 0.0130 | 0.87 |
-| Ridge (baseline) | 0.0119 | 0.77 |
+| Ridge, penalty 1 (baseline) | 0.0119 | 0.77 |
 | LightGBM, depth 5, fully neutralised | 0.0084 | 0.54 |
 
-Every configuration has a positive mean, with 71-82% of eras positive, so the features carry
+Every configuration has a positive mean, with 71-82% of test eras positive, so the features carry
 real signal. But the **trialcount audit against the ridge baseline says LIKELY LUCK**:
-SPA p = 0.18, Romano-Wolf p = 0.18, PBO = 0.81, implied trials 4.5. The best tree model's
-edge over a linear model is within what picking the best of eight configurations would give
-by chance. Full neutralisation costs about a third of the signal, which shows how much of it
+SPA p = 0.18, Romano-Wolf p = 0.18, PBO = 0.81, implied trials 4.5. None of the
+seven other configurations beats the baseline by more than picking the best of seven would
+give by chance. (The audit's strongest candidate was ridge with a lighter penalty, whose gain
+was the steadiest; LightGBM depth 7 had the highest raw score.) Full neutralisation costs about a third of the signal, which shows how much of it
 comes from linear feature exposure.
 
 Caveats: one run, small feature set, reduced trees, thinned eras; results may change with the
